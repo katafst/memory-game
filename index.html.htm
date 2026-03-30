@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Memory Game</title>
+    
+    <!-- PWA Meta Tags للتثبيت على الآيفون -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Memory Game">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2317C3B2'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EMG%3C/text%3E%3C/svg%3E">
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f5f5f5;
+        }
+        
+        /* حاوية اللعبة الرئيسية بعرض ثابت */
+        #levelSelection, #game, #endGame {
+            width: 400px;
+            max-width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .hidden { display: none; }
+        #levelSelection, #game, #endGame { display: none; }
+        #number { font-size: 48px; font-weight: bold; margin: 20px 0; }
+        #prompt, #result { font-size: 24px; font-weight: bold; }
+        
+        /* أزرار الآلة الحاسبة بحجم ثابت لا يتغير */
+        .calculator-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            gap: 10px;
+            margin: 20px auto;
+            justify-content: center;
+        }
+        
+        .calculator-buttons button {
+            width: 80px;
+            height: 80px;
+            border: 2px solid #17C3B2;
+            position: relative;
+            overflow: hidden;
+            background-color: transparent;
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 24px;
+            transition: .3s;
+            z-index: 1;
+            font-family: inherit;
+            color: #17C3B2;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .calculator-buttons button::before {
+            content: '';
+            width: 0;
+            height: 300%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            background: #17C3B2;
+            transition: .5s ease;
+            display: block;
+            z-index: -1;
+        }
+
+        .calculator-buttons button:hover::before {
+            width: 105%;
+        }
+
+        .calculator-buttons button:hover {
+            color: #111;
+        }
+
+        /* حقل الإدخال بعرض ثابت */
+        #userInput {
+            font-size: 32px;
+            width: 260px;
+            height: 70px;
+            text-align: center;
+            margin: 20px auto;
+            transition: color 0.3s;
+            display: block;
+            border: 2px solid #17C3B2;
+            border-radius: 8px;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+        
+        #endGame { font-size: 20px; margin-top: 20px; }
+        
+        #endGame button, #backButton {
+            padding: 12px 24px;
+            border: 2px solid #17C3B2;
+            position: relative;
+            overflow: hidden;
+            background-color: transparent;
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 16px;
+            transition: .3s;
+            z-index: 1;
+            font-family: inherit;
+            color: #17C3B2;
+            cursor: pointer;
+            border-radius: 8px;
+            margin: 5px;
+        }
+
+        #endGame button::before, #backButton::before {
+            content: '';
+            width: 0;
+            height: 300%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            background: #17C3B2;
+            transition: .5s ease;
+            display: block;
+            z-index: -1;
+        }
+
+        #endGame button:hover::before, #backButton:hover::before {
+            width: 105%;
+        }
+
+        #endGame button:hover, #backButton:hover {
+            color: #111;
+        }
+
+        /* تعديل مكان الصفر */
+        .zero-button {
+            grid-column: 2 / 3;
+        }
+        
+        /* تصميم أزرار المستويات بحجم ثابت */
+        .level-buttons {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .level-buttons button {
+            padding: 12px 24px;
+            border: 2px solid #17C3B2;
+            background-color: #17C3B2;
+            color: white;
+            font-size: 18px;
+            transition: background-color 0.3s;
+            cursor: pointer;
+            border-radius: 8px;
+            min-width: 80px;
+        }
+
+        .level-buttons button:hover {
+            background-color: #15B0A2;
+        }
+        
+        #prompt {
+            font-size: 20px;
+            margin: 15px 0;
+        }
+        
+        #score {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        
+        #result {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        
+        h1 {
+            color: #17C3B2;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="levelSelection">
+        <h1>🎮 Flash Memory Game</h1>
+        <h3>اختر مستوى الصعوبة</h3>
+        <div class="level-buttons">
+            <button onclick="startGame(3)">Level 3</button>
+            <button onclick="startGame(4)">Level 4</button>
+            <button onclick="startGame(5)">Level 5</button>
+            <button onclick="startGame(6)">Level 6</button>
+            <button onclick="startGame(7)">Level 7</button>
+            <button onclick="startGame(8)">Level 8</button>
+            <button onclick="startGame(9)">Level 9</button>
+        </div>
+        <p style="margin-top: 20px; color: #666;">⏱️ كل مستوى = عدد أرقام +1 | مدة اللعبة 60 ثانية</p>
+    </div>
+
+    <div id="game">
+        <h2>🎯 تذكر الرقم</h2>
+        <input type="text" id="userInput" class="hidden" readonly>
+        <div class="calculator-buttons hidden">
+            <button onclick="appendNumber(1)">1</button>
+            <button onclick="appendNumber(2)">2</button>
+            <button onclick="appendNumber(3)">3</button>
+            <button onclick="appendNumber(4)">4</button>
+            <button onclick="appendNumber(5)">5</button>
+            <button onclick="appendNumber(6)">6</button>
+            <button onclick="appendNumber(7)">7</button>
+            <button onclick="appendNumber(8)">8</button>
+            <button onclick="appendNumber(9)">9</button>
+            <button class="zero-button" onclick="appendNumber(0)">0</button>
+        </div>
+        <p id="prompt" class="hidden">✏️ أدخل الرقم الذي رأيته:</p>
+        <p id="result"></p>
+        <p id="score"></p>
+        <button id="backButton" onclick="goToLevelSelection()">🔙 Back to Level Selection</button>
+    </div>
+
+    <div id="endGame">
+        <h2>🏁 انتهت اللعبة</h2>
+        <p id="endMessage"></p>
+        <button onclick="restartGame()">🔄 Restart Game</button>
+        <button onclick="goToLevelSelection()">🎮 Select Another Level</button>
+    </div>
+
+    <script>
+        let numberToRemember, level, score, gameStartTime, gameInterval;
+
+        function startGame(selectedLevel) {
+            level = selectedLevel;
+            resetGame();
+            showNumber();
+            gameInterval = setInterval(updateGameTime, 100);
+        }
+
+        function resetGame() {
+            score = 0;
+            gameStartTime = Date.now();
+            toggleVisibility("levelSelection", false);
+            toggleVisibility("game", true);
+            toggleVisibility("endGame", false);
+            updateScoreDisplay();
+        }
+
+        function toggleVisibility(elementId, isVisible) {
+            document.getElementById(elementId).style.display = isVisible ? "block" : "none";
+        }
+
+        function showNumber() {
+            numberToRemember = generateRandomNumber();
+            displayNumberInInput();
+            setTimeout(hideNumberInInput, 1000);
+        }
+
+        function generateRandomNumber() {
+            const digits = level + 1;
+            return Math.floor(Math.pow(10, digits - 1) + Math.random() * (Math.pow(10, digits) - Math.pow(10, digits - 1)));
+        }
+
+        function displayNumberInInput() {
+            const userInput = document.getElementById("userInput");
+            userInput.value = numberToRemember;
+            userInput.style.color = "#17C3B2";
+        }
+
+        function hideNumberInInput() {
+            const userInput = document.getElementById("userInput");
+            userInput.value = "";
+            toggleVisibility("prompt", true);
+            toggleVisibility("userInput", true);
+            toggleVisibility("calculator-buttons", true);
+            document.getElementById("userInput").focus();
+        }
+
+        function appendNumber(num) {
+            const userInput = document.getElementById("userInput");
+            userInput.value += num;
+            if (userInput.value.length === numberToRemember.toString().length) {
+                checkAnswer();
+            }
+        }
+
+        function checkAnswer() {
+            const userInput = document.getElementById("userInput");
+            const userAnswer = userInput.value;
+            if (userAnswer == numberToRemember) {
+                userInput.style.color = "green";
+                score++;
+                updateScoreDisplay();
+            } else {
+                userInput.style.color = "red";
+            }
+            setTimeout(() => {
+                userInput.style.color = "";
+                userInput.value = "";
+                showNumber();
+            }, 1000);
+        }
+        
+        function updateScoreDisplay() {
+            document.getElementById("score").innerHTML = `✅ النقاط: ${score}`;
+        }
+
+        function updateGameTime() {
+            const elapsed = (Date.now() - gameStartTime) / 1000;
+            const remaining = Math.max(0, 60 - Math.floor(elapsed));
+            document.getElementById("result").innerHTML = `⏱️ الوقت المتبقي: ${remaining} ثانية`;
+            if (elapsed >= 60) {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            clearInterval(gameInterval);
+            const resultText = `🎉 انتهت اللعبة! 🎉\nالإجابات الصحيحة: ${score} من اصل محاولات`;
+            
+            document.getElementById('endMessage').innerHTML = resultText;
+            toggleVisibility("game", false);
+            toggleVisibility("endGame", true);
+        }
+
+        function restartGame() {
+            startGame(level);
+        }
+
+        function goToLevelSelection() {
+            clearInterval(gameInterval);
+            toggleVisibility("game", false);
+            toggleVisibility("endGame", false);
+            toggleVisibility("levelSelection", true);
+        }
+
+        // عرض صفحة اختيار المستوى عند تحميل الصفحة
+        window.onload = function() {
+            toggleVisibility("levelSelection", true);
+        };
+        
+        // تسجيل Service Worker داخلي (بدون ملف خارجي)
+        if ('serviceWorker' in navigator) {
+            // إنشاء Service Worker من كود نصي مباشر
+            const swCode = `
+                const CACHE_NAME = 'flash-memory-v1';
+                const urlsToCache = ['/', '/index.html'];
+                
+                self.addEventListener('install', event => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then(cache => cache.addAll(urlsToCache))
+                    );
+                });
+                
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => response || fetch(event.request))
+                    );
+                });
+                
+                self.addEventListener('activate', event => {
+                    event.waitUntil(
+                        caches.keys().then(cacheNames => {
+                            return Promise.all(
+                                cacheNames.map(cache => {
+                                    if (cache !== CACHE_NAME) {
+                                        return caches.delete(cache);
+                                    }
+                                })
+                            );
+                        })
+                    );
+                });
+            `;
+            
+            const blob = new Blob([swCode], {type: 'application/javascript'});
+            const swUrl = URL.createObjectURL(blob);
+            
+            navigator.serviceWorker.register(swUrl)
+                .then(function(registration) {
+                    console.log('Service Worker registered successfully');
+                })
+                .catch(function(error) {
+                    console.log('Service Worker registration failed:', error);
+                });
+        }
+        
+        // إضافة manifest ديناميكي (بدون ملف خارجي)
+        const manifestObj = {
+            name: "Flash Memory Game",
+            short_name: "Memory Game",
+            description: "Test your memory with flash numbers",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#ffffff",
+            theme_color: "#17C3B2",
+            icons: [
+                {
+                    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2317C3B2'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EMG%3C/text%3E%3C/svg%3E",
+                    sizes: "any",
+                    type: "image/svg+xml"
+                }
+            ]
+        };
+        
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestURL;
+        document.head.appendChild(manifestLink);
+    </script>
+</body>
+</html>
